@@ -1,0 +1,323 @@
+{
+  "info": {
+    "_postman_id": "4e91a87d-7969-48cc-84a5-c94a86e8a9f0",
+    "name": "Bulko API",
+    "description": "Automate managed email campaigns, subscriber imports, replies, balances, and SMTP Access usage with Bulko.\n\nGet an API key in [Bulko → Profile → API keys](https://bulko.io/en/accounts/api-keys/?utm_source=postman&utm_medium=api&utm_campaign=bulko-api). Keys begin with `bulko_live_` and are shown once.\n\nSending is governed by the [Acceptable Use Policy](https://bulko.io/en/acceptable-use/?utm_source=postman&utm_medium=api&utm_campaign=bulko-api). Never commit API keys or put them in browser code.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {"key": "token", "value": "{{apiKey}}", "type": "string"}
+    ]
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Response time is below 5 seconds', function () {",
+          "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {"key": "baseUrl", "value": "https://bulko.io/api/v1", "type": "string"},
+    {"key": "apiKey", "value": "", "type": "string"},
+    {"key": "campaignId", "value": "1", "type": "string"},
+    {"key": "subscriberListId", "value": "", "type": "string"},
+    {"key": "allowSending", "value": "false", "type": "string"}
+  ],
+  "item": [
+    {
+      "name": "Getting started",
+      "item": [
+        {
+          "name": "API discovery",
+          "auth": {"type": "noauth"},
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}",
+            "description": "Public discovery document. Use this first to verify connectivity; it does not require an API key."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('API is available', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('ok');",
+                  "  pm.expect(json.name).to.eql('Bulko API');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Download OpenAPI schema",
+          "auth": {"type": "noauth"},
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/openapi.yaml",
+            "description": "The versioned OpenAPI 3.1 source used to maintain this collection."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OpenAPI schema is served', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.text()).to.include('openapi: 3.1.0');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Account",
+      "item": [
+        {
+          "name": "Get account balance",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/account/balance",
+            "description": "Returns current email and AI credits plus lifetime email usage."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Balance is returned', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.balance.email_credits).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Subscribers",
+      "item": [
+        {
+          "name": "Import subscribers into a new list",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json", "type": "text"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"list_name\": \"Postman {{$timestamp}}\",\n  \"emails\": [\n    {\"email\": \"alex@example.com\", \"name\": \"Alex\"},\n    \"sam@example.com\"\n  ]\n}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/subscribers/import",
+            "description": "Creates a subscriber list and imports up to 10,000 addresses. Invalid, duplicate, and suppressed addresses are skipped. Replace the example addresses before using this request."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Import summary is returned', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.list.id).to.be.a('number');",
+                  "  pm.collectionVariables.set('subscriberListId', String(json.list.id));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Import subscribers into an existing list",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json", "type": "text"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subscriber_list_id\": {{subscriberListId}},\n  \"emails\": [\n    \"new-contact@example.com\"\n  ]\n}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/subscribers/import",
+            "description": "Adds addresses to a list owned by the authenticated Bulko account."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Campaigns",
+      "item": [
+        {
+          "name": "Launch campaign with inline recipients",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json", "type": "text"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman campaign {{$timestamp}}\",\n  \"subject\": \"A useful update for your team\",\n  \"body\": \"<p>Hello, here is the update you requested.</p>\",\n  \"recipients\": [\"recipient@example.com\"],\n  \"reply_to\": \"replies@example.com\",\n  \"language\": \"en\",\n  \"enable_tracking\": true\n}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/campaigns/launch",
+            "description": "Queues a real campaign. Set collection variable `allowSending=true` only after replacing all example addresses with opted-in recipients."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.collectionVariables.get('allowSending') !== 'true') {",
+                  "  throw new Error('Safety stop: set allowSending=true after replacing example recipients.');",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Campaign is queued', function () {",
+                  "  pm.response.to.have.status(202);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.collectionVariables.set('campaignId', String(json.id));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Launch campaign from subscriber list",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json", "type": "text"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"List campaign {{$timestamp}}\",\n  \"subject\": \"Getting started\",\n  \"body\": \"<p>Welcome. Here are your next steps.</p>\",\n  \"subscriber_list_id\": {{subscriberListId}},\n  \"language\": \"en\"\n}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/campaigns/launch",
+            "description": "Queues a real campaign for the imported list. The same `allowSending=true` safety switch is required."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.collectionVariables.get('allowSending') !== 'true') {",
+                  "  throw new Error('Safety stop: set allowSending=true only for an opted-in list.');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get campaign stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/campaigns/{{campaignId}}/stats",
+            "description": "Returns sends, failures, opens, clicks, replies, bounces, and unsubscribes for an owned campaign."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Stats response is valid or campaign is absent', function () {",
+                  "  pm.expect([200, 404]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Replies",
+      "item": [
+        {
+          "name": "List positive replies",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/replies?status=positive&limit=50&offset=0",
+            "description": "Lists positive non-bounce replies across campaigns owned by the authenticated account."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Replies are paginated', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.items).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SMTP Access",
+      "item": [
+        {
+          "name": "List SMTP Access usage",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/smtp/accesses",
+            "description": "Returns usage and limits. SMTP passwords are never returned by this endpoint."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SMTP Access list is returned', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().items).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
