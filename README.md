@@ -7,6 +7,13 @@ infrastructure, suppression checks, reply collection, and campaign analytics.
 This directory contains the publishable Bulko Postman collection and a
 secret-free production environment template.
 
+## Public workspace
+
+The collection and environment are also published as a public Postman
+workspace: [Bulko API on Postman](https://www.postman.com/bulkoio/workspace/bulko-api).
+Fork the collection and environment into your own workspace and set your own
+`apiKey` there.
+
 ## Import
 
 1. Import `Bulko_API.postman_collection.json` into Postman.
