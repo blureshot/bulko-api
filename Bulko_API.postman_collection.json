@@ -181,7 +181,7 @@
               "options": {"raw": {"language": "json"}}
             },
             "url": "{{baseUrl}}/campaigns/launch",
-            "description": "Queues a real campaign. Set collection variable `allowSending=true` only after replacing all example addresses with opted-in recipients."
+            "description": "Queues a real campaign. Set collection variable `allowSending=true` only after replacing all example addresses with opted-in recipients. Optional `from_email` sets the From address; it must be on one of your verified sending domains, otherwise 400."
           },
           "event": [
             {
@@ -254,6 +254,28 @@
                 "exec": [
                   "pm.test('Stats response is valid or campaign is absent', function () {",
                   "  pm.expect([200, 404]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stop campaign",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/campaigns/{{campaignId}}/stop",
+            "description": "Stops a pending, scheduled or running campaign, same as Stop in the dashboard. Emails not yet sent are not delivered and no credits are charged for them; emails already accepted for delivery can't be recalled (compare `accepted` with `recipients`). Calling it again returns 200 with `stopped: false`; a completed campaign returns 409."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Campaign stopped, already finished, or absent', function () {",
+                  "  pm.expect([200, 404, 409]).to.include(pm.response.code);",
                   "});"
                 ]
               }
